@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Picacho Pizza</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: #f7f7f7;
+}
+
+header {
+  background: white;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+header img {
+  width: 120px;
+  border-radius: 15px;
+}
+
+.section { padding: 20px; }
+
+.section-img {
+  width: 100%;
+  height: 180px;
+  background: #eee;
+  border-radius: 12px;
+  margin: 10px 0 20px 0;
+}
+
+.product {
+  background: white;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+button {
+  background: #d62828;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin: 3px 0;
+}
+
+button:hover { background: #a4161a; }
+
+#cart {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  margin: 20px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 6px;
+  margin: 5px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<img src="https://cdn-icons-png.flaticon.com/512/1404/1404945.png">
+<h1>🍕 PICACHO PIZZA</h1>
+<div>Horario: 12:00 PM - 9:00 PM</div>
+</header>
+
+<div class="section">
+<h2>Menú</h2>
+
+<h3>Pizzas</h3>
+<img src="menú~2.jpg" class="section-img">
+<div id="pizzas"></div>
+
+<h3>Hamburguesas</h3>
+  <img src="combin.jpg" class="section-img">
+<p><small>Todas llevan lechuga, jitomate, cebolla, chiles y aderezos.</small></p>
+<div id="hamburguesas"></div>
+
+<h3>Hot Dogs</h3>
+<p><small>Todos llevan cebolla, jitomate, chiles y aderezos.</small></p>
+<div id="hotdogs"></div>
+
+<h3>Papas</h3>
+<div id="papas"></div>
+</div>
+
+<div id="cart">
+<h2>Carrito</h2>
+<ul id="cart-items"></ul>
+<p>Total: $<span id="total">0</span></p>
+
+<input type="text" id="nombre" placeholder="Tu nombre">
+<input type="text" id="direccion" placeholder="Tu dirección">
+
+<button onclick="enviarPedido()">Enviar por WhatsApp</button>
+</div><script>
+
+const menu = {
+pizzas:[
+{nombre:"Mediana",precio:130},
+{nombre:"Grande",precio:150},
+{nombre:"Familiar",precio:170},
+{nombre:"Rectangular",precio:280}
+],
+hamburguesas:[
+{nombre:"Sencilla",precio:70},
+{nombre:"Hawaiana",precio:80},
+{nombre:"Especial",precio:90}
+],
+hotdogs:[
+{nombre:"Con tocino",precio:30},
+{nombre:"Con queso gratinado",precio:40}
+],
+papas:[
+{nombre:"Orden de papas",precio:50}
+]
+};
+
+const combinacionesPizza = [
+"Pepperoni","Hawaiana","Mexicana",
+"Vegetariana","Carnes frías","Al pastor","Los cabos",
+"Hawaiana Bomba","Bomba BBQ","BBQ Nueva",
+"Toluqueña","Super Bomba","Campesina"
+];
+
+const precioPizzaIndividual = {
+Mediana: 130,
+Grande: 150,
+Familiar: 170
+};
+
+const precioPizzaDoble = {
+Mediana: 230,
+Grande: 280,
+Familiar: 320
+};
+
+let cart = [];
+let tipoSeleccionado = {};
+let rectangularTipo = "";
+
+// ================= RENDER =================
+
+function renderMenu(sectionId, items){
+const container = document.getElementById(sectionId);
+container.innerHTML = "";
+
+items.forEach(item=>{
+const div = document.createElement("div");
+div.className="product";
+
+let extraHTML="";
+
+if(sectionId==="pizzas"){
+
+if(item.nombre==="Rectangular"){
+
+extraHTML = `
+<div>
+Rectangular - $<span id="precio-Rectangular">280</span>
+
+<button onclick="seleccionarRectangular('sin')">
+Sin orilla de queso
+</button>
+
+<button onclick="seleccionarRectangular('con')">
+Con orilla de queso
+</button>
+
+<div id="rectangularCombos"></div>
+
+<button onclick="agregarRectangular()">Agregar</button>
+</div>
+`;
+
+}else{
+
+extraHTML = `
+<div>
+${item.nombre} - $<span id="precio-${item.nombre}">${item.precio}</span>
+
+<select id="combo1-${item.nombre}">
+<option value="">Combinación 1</option>
+${combinacionesPizza.map(c=>`<option>${c}</option>`).join("")}
+</select>
+
+<select id="combo2-${item.nombre}" disabled>
+<option value="">Combinación 2</option>
+${combinacionesPizza.map(c=>`<option>${c}</option>`).join("")}
+</select>
+
+<select id="extra-${item.nombre}">
+<option value="">Combinación extra opcional (+$20)</option>
+${combinacionesPizza.map(c=>`<option>${c}</option>`).join("")}
+</select>
+
+<button onclick="configurarTipoPizza('${item.nombre}','una')">1 Pizza</button>
+<button onclick="configurarTipoPizza('${item.nombre}','dos')">2 Pizzas</button>
+
+<button onclick="addToCart('${sectionId}','${item.nombre}')">Agregar</button>
+</div>
+`;
+}
+
+}
+
+if(sectionId==="hamburguesas" || sectionId==="hotdogs"){
+
+extraHTML = `
+${item.nombre} - $${item.precio}
+
+<button onclick="toggleEspecificacion('${sectionId}-${item.nombre}')">
+Especificaciones
+</button>
+
+<div id="esp-${sectionId}-${item.nombre}" style="display:none;">
+<textarea id="nota-${sectionId}-${item.nombre}" placeholder="Ej: sin cebolla..."></textarea>
+</div>
+
+<button onclick="addToCart('${sectionId}','${item.nombre}')">
+Agregar
+</button>
+`;
+}
+
+if(sectionId==="papas"){
+extraHTML = `
+${item.nombre} - $${item.precio}
+<button onclick="addToCart('${sectionId}','${item.nombre}')">
+Agregar
+</button>
+`;
+}
+
+div.innerHTML=extraHTML;
+container.appendChild(div);
+});
+
+}
+
+// ================= FUNCIONES =================
+
+function toggleEspecificacion(id){
+const div = document.getElementById("esp-"+id);
+div.style.display = div.style.display==="none"?"block":"none";
+}
+
+function configurarTipoPizza(nombre,tipo){
+tipoSeleccionado[nombre]=tipo;
+
+const combo2=document.getElementById(`combo2-${nombre}`);
+const precioTexto=document.getElementById(`precio-${nombre}`);
+
+if(tipo==="una"){
+combo2.disabled=true;
+precioTexto.textContent=precioPizzaIndividual[nombre];
+}
+
+if(tipo==="dos"){
+combo2.disabled=false;
+precioTexto.textContent=precioPizzaDoble[nombre];
+}
+}
+
+// ================= RECTANGULAR =================
+
+function seleccionarRectangular(tipo){
+rectangularTipo = tipo;
+
+const contenedor = document.getElementById("rectangularCombos");
+const precioTexto = document.getElementById("precio-Rectangular");
+
+contenedor.innerHTML="";
+precioTexto.textContent = tipo==="con"?320:280;
+
+let cantidad = tipo==="con"?4:2;
+
+for(let i=1;i<=cantidad;i++){
+contenedor.innerHTML += `
+<select id="rectCombo${i}">
+<option value="">Combinación ${i}</option>
+${combinacionesPizza.map(c=>`<option>${c}</option>`).join("")}
+</select>
+`;
+}
+}
+
+function agregarRectangular(){
+
+if(!rectangularTipo){
+alert("Selecciona tipo de orilla");
+return;
+}
+
+let max = rectangularTipo==="con"?4:2;
+let precio = rectangularTipo==="con"?310:280;
+
+let combinaciones=[];
+
+for(let i=1;i<=max;i++){
+let value=document.getElementById(`rectCombo${i}`).value;
+if(value) combinaciones.push(value);
+}
+
+if(combinaciones.length<1){
+alert("Debes elegir mínimo 1 combinación");
+return;
+}
+
+cart.push({
+nombre:"Rectangular",
+precio:precio,
+cantidad:1,
+extra:(rectangularTipo==="con"?"Con orilla":"Sin orilla")+" / "+combinaciones.join(" / ")
+});
+
+updateCart();
+}
+
+// ================= ADD TO CART =================
+
+function addToCart(sectionId,nombre){
+
+let extra="";
+let precioFinal=0;
+
+const itemMenu = menu[sectionId].find(p=>p.nombre===nombre);
+precioFinal=itemMenu.precio;
+
+if(sectionId==="pizzas" && nombre!=="Rectangular"){
+
+const tipo=tipoSeleccionado[nombre];
+if(!tipo){
+alert("Debes seleccionar 1 o 2 pizzas primero");
+return;
+}
+
+const c1=document.getElementById(`combo1-${nombre}`).value;
+const c2=document.getElementById(`combo2-${nombre}`).value;
+const extraCombo=document.getElementById(`extra-${nombre}`).value;
+
+if(tipo==="una" && !c1){
+alert("Debes elegir 1 combinación");
+return;
+}
+
+if(tipo==="dos" && (!c1 || !c2)){
+alert("Debes elegir 2 combinaciones");
+return;
+}
+
+precioFinal = (tipo==="una")?
+precioPizzaIndividual[nombre]:
+precioPizzaDoble[nombre];
+
+let combinaciones=[];
+if(c1) combinaciones.push(c1);
+if(tipo==="dos" && c2) combinaciones.push(c2);
+
+if(extraCombo){
+combinaciones.push(extraCombo+" (Extra +$20)");
+precioFinal+=20;
+}
+
+cart.push({
+nombre,
+precio:precioFinal,
+cantidad:1,
+extra:combinaciones.join(" / ")
+});
+
+updateCart();
+return;
+}
+
+// hamburguesas, hotdogs, papas
+cart.push({nombre,precio:precioFinal,cantidad:1,extra});
+updateCart();
+
+}
+
+// ================= CART =================
+
+function updateCart(){
+const cartItems=document.getElementById("cart-items");
+const totalSpan=document.getElementById("total");
+
+cartItems.innerHTML="";
+let total=0;
+
+cart.forEach((item,index)=>{
+total+=item.precio;
+
+cartItems.innerHTML+=`
+<li>
+${item.nombre} - $${item.precio}
+<br>
+<small>${item.extra||""}</small>
+<br>
+<button onclick="eliminarProducto(${index})">Eliminar</button>
+</li>
+`;
+});
+
+totalSpan.textContent=total;
+}
+
+function eliminarProducto(index){
+cart.splice(index,1);
+updateCart();
+}
+
+// ================= WHATSAPP =================
+
+function enviarPedido(){
+
+const nombre=document.getElementById("nombre").value;
+const direccion=document.getElementById("direccion").value;
+
+if(!nombre || !direccion || cart.length===0){
+alert("Completa los datos y agrega productos.");
+return;
+}
+
+let mensaje=`Nuevo pedido%0A`;
+mensaje+=`Nombre: ${nombre}%0A`;
+mensaje+=`Dirección: ${direccion}%0A`;
+mensaje+=`Productos:%0A`;
+
+cart.forEach(item=>{
+mensaje+=`- ${item.nombre}`;
+if(item.extra){
+mensaje+=` (${item.extra})`;
+}
+mensaje+=` - $${item.precio}%0A`;
+});
+
+mensaje+=`Total: $${document.getElementById("total").textContent}`;
+
+window.open(`https://wa.me/525512881275?text=${mensaje}`,"_blank");
+}
+
+renderMenu("pizzas",menu.pizzas);
+renderMenu("hamburguesas",menu.hamburguesas);
+renderMenu("hotdogs",menu.hotdogs);
+renderMenu("papas",menu.papas);
+
+</script>
